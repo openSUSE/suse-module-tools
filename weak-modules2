@@ -96,8 +96,17 @@ find_depmod() {
 find_sdbootutil() {
     [[ ! -x "$SDBOOTUTIL" ]] || return
     SDBOOTUTIL=
-    if [ -e "/usr/bin/sdbootutil" ] && /usr/bin/sdbootutil is-installed; then
-	SDBOOTUTIL="/usr/bin/sdbootutil"
+    if [ -e "/usr/bin/sdbootutil" ]; then
+	if /usr/bin/sdbootutil is-installed; then
+	    SDBOOTUTIL="/usr/bin/sdbootutil"
+	elif [ -n "$TRANSACTIONAL_UPDATE" ]; then
+	    local loader_type
+	    loader_type="$(. /etc/sysconfig/bootloader 2>/dev/null && echo "$LOADER_TYPE")"
+	    case "$loader_type" in
+		systemd-boot|grub2-bls)
+		    SDBOOTUTIL="/usr/bin/sdbootutil";;
+	    esac
+	fi
     fi
     dlog "SDBOOTUTIL=$SDBOOTUTIL"
 }
