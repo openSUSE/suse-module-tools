@@ -36,8 +36,16 @@ INITRD_GENERATOR="$(. /etc/sysconfig/bootloader 2>/dev/null && echo "$INITRD_GEN
 }
 . /usr/lib/module-init-tools/"${INITRD_GENERATOR}"-posttrans
 
-if [ -e "/usr/bin/sdbootutil" ] && /usr/bin/sdbootutil is-installed; then
-	is_sdbootutil=1
+if [ -e "/usr/bin/sdbootutil" ]; then
+	if /usr/bin/sdbootutil is-installed; then
+		is_sdbootutil=1
+	elif [ -n "$TRANSACTIONAL_UPDATE" ]; then
+		LOADER_TYPE="$(. /etc/sysconfig/bootloader 2>/dev/null && echo "$LOADER_TYPE")"
+		case "$LOADER_TYPE" in
+			systemd-boot|grub2-bls)
+				is_sdbootutil=1;;
+		esac
+	fi
 fi
 
 dir=/run/regenerate-initrd
